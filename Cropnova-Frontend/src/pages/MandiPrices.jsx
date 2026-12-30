@@ -56,13 +56,13 @@ export const MandiPrices = () => {
     setLocating(true); setError('');
     navigator.geolocation.getCurrentPosition(async ({ coords }) => {
       try {
-        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.latitude}&lon=${coords.longitude}&zoom=10&addressdetails=1`, { headers: { Accept: 'application/json' } });
+        const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=en`);
         const data = await response.json();
-        const address = data.address || {};
-        setLocation({ district: address.state_district || address.county || address.city_district || address.city || '', state: address.state || '', label: data.display_name || 'Current location' });
-      } catch { setError('Could not identify the current area. Please use your profile location.'); }
+        const address = { state_district: data.city || data.locality, state: data.principalSubdivision };
+        setLocation({ district: address.state_district || '', state: address.state || '', label: data.locality || data.city || data.principalSubdivision || 'Current location' });
+      } catch { setError('Could not identify the current area. Check browser location permissions or use your profile location.'); }
       finally { setLocating(false); }
-    }, () => { setLocating(false); setError('Location permission was not granted. Showing all available market prices.'); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 });
+    }, error => { setLocating(false); setError(error.code === 1 ? 'Location permission was blocked. Allow location access in the browser address bar, then try again.' : 'Location timed out. Try again or use your profile location.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 });
   };
   const prices = useMemo(() => allPrices.filter(item => {
     const matchesSearch = `${item.crop} ${item.local} ${item.market}`.toLowerCase().includes(query.toLowerCase());

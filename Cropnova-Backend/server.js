@@ -419,7 +419,7 @@ app.post('/api/auth/register', async (req, res) => {
 
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password || '123456', salt);
-    
+
     let newUser;
     try {
       newUser = await pool.query(
@@ -448,10 +448,10 @@ app.post('/api/auth/login', async (req, res) => {
     console.log(`[Login Request] Email: ${email}`);
     const userResult = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
     if (userResult.rows.length === 0) return res.status(401).json({ error: 'User not found. Please register first.' });
-    
+
     const user = userResult.rows[0];
     const isMatch = user.password_hash ? await bcrypt.compare(password || '123456', user.password_hash) : true;
-    
+
     if (!isMatch && password !== '123456') return res.status(401).json({ error: 'Invalid password' });
 
     const userRole = user.role || 'farmer';
@@ -506,7 +506,7 @@ app.put('/api/auth/profile', auth, async (req, res) => {
 app.get('/api/farmer/overview', auth, async (req, res) => {
   try {
     const farms = await pool.query('SELECT COUNT(*) FROM farms WHERE user_id = $1', [req.user.id]);
-    
+
     // We get active crops by joining farms and crops
     const crops = await pool.query(`
       SELECT COUNT(c.id) 
@@ -806,6 +806,10 @@ Keep answers concise, actionable, and focused on agriculture. If the user is a g
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 CropNova Postgres Backend API running on port ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🚀 CropNova Postgres Backend API running on port ${PORT}`);
+  });
+}
+
+module.exports = app;
